@@ -12,14 +12,16 @@ Future<ParkBoundary> loadZuidKennemerlandBoundary() async => parseParkBoundary(
 
 Future<List<ParkWalkingRoute>> loadParkWalkingRoutes() async {
   final source = await rootBundle.loadString(
-    'assets/routes/park_walking_routes.geojson',
+    'assets/routes/zuid_kennemerland_walking_routes.geojson',
   );
   return compute(parseParkWalkingRoutes, source);
 }
 
 Future<List<ConfirmedTrailEntrance>> loadConfirmedTrailEntrances() async =>
     parseConfirmedTrailEntrances(
-      await rootBundle.loadString('assets/routes/confirmed_entrances.json'),
+      await rootBundle.loadString(
+        'assets/routes/zuid_kennemerland_confirmed_entrances.json',
+      ),
     );
 
 class ParkWalkingRoutesController extends ChangeNotifier {

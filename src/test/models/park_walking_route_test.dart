@@ -160,7 +160,7 @@ void main() {
     () async {
       final source =
           await File(
-            'assets/routes/park_walking_routes.geojson',
+            'assets/routes/zuid_kennemerland_walking_routes.geojson',
           ).readAsString();
       final routes = parseParkWalkingRoutes(source);
       expect(routes, hasLength(38));

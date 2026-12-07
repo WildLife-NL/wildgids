@@ -1,5 +1,20 @@
 # Zuid-Kennemerland walking paths and park boundary
 
+## File naming
+
+Route assets use `<region>_<content>.<extension>`, with lowercase snake_case
+names. Keep data for each region in separate files:
+
+- `zuid_kennemerland_walking_routes.geojson`: supplied walking routes and paths.
+- `zuid_kennemerland_boundary.geojson`: the official park boundary.
+- `zuid_kennemerland_confirmed_entrances.json`: confirmed entrances and their
+  explicit links to Zuid-Kennemerland route IDs.
+
+Use the same regional prefix when adding further route data. The preparation
+script writes the region-specific walking-route and boundary filenames.
+
+## Sources and geometry
+
 Walking data: `geojson.json` from the user-supplied `wandelroutes.zip`, received
 18 November 2026. The original contains 98 coastal trails/path features. The
 bundled subset contains 38 features intersecting the published park polygon:
@@ -47,7 +62,7 @@ MapProvider GPS position to the nearest original trail segment. It never uses
 the camera centre or report/map selection. Missing GPS is shown as unavailable;
 an older fix is labelled as the last GPS location. This is not travel distance.
 
-`confirmed_entrances.json` is a separate, explicit navigation allowlist, checked
+`zuid_kennemerland_confirmed_entrances.json` is a separate, explicit navigation allowlist, checked
 19 November 2026 against the entrance layer in the Google map currently embedded
 on the national park's official overview page. Its six points match the
 published entrance pins exactly. Twelve named trails are linked using their
