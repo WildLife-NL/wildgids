@@ -38,21 +38,95 @@ IconData amenityIcon(AmenityCategory category) => switch (category) {
   AmenityCategory.pointOfInterest => Icons.place_outlined,
 };
 
+Marker _amenityMarker(
+  BuildContext context,
+  MapAmenity amenity, {
+  double tapSize = 44,
+}) => Marker(
+  key: ValueKey(amenity.id),
+  point: LatLng(amenity.latitude, amenity.longitude),
+  width: tapSize,
+  height: tapSize,
+  rotate: true,
+  child: Tooltip(
+    message:
+        amenity.isExample ? 'Fictief voorbeeld: ${amenity.name}' : amenity.name,
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        key: ValueKey('amenity-${amenity.id}'),
+        customBorder: const CircleBorder(),
+        onTap:
+            () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              useSafeArea: true,
+              builder: (_) => AmenityDetailSheet(amenity: amenity),
+            ),
+        child: Semantics(
+          button: true,
+          label:
+              '${amenity.isExample ? 'Fictief voorbeeld, ' : ''}${amenity.name}, ${amenity.category.label}',
+          child: Center(
+            child: Container(
+              key: ValueKey('amenity-face-${amenity.id}'),
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Color.alphaBlend(
+                  amenityColor(amenity.category).withValues(alpha: 0.06),
+                  Colors.white,
+                ),
+                border: Border.all(color: Colors.white, width: 1.5),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x20000000),
+                    blurRadius: 4,
+                    offset: Offset(0, 1),
+                  ),
+                ],
+              ),
+              child: Icon(
+                amenity.isExample
+                    ? Icons.science_outlined
+                    : amenityIcon(amenity.category),
+                color: amenityColor(amenity.category),
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  ),
+);
+
 class AmenityMapLayer extends StatelessWidget {
-  const AmenityMapLayer({super.key, required this.controller});
+  const AmenityMapLayer({
+    super.key,
+    required this.controller,
+    this.pinnedAmenityIds = const {},
+  });
   final AmenityMapController controller;
+  final Set<String> pinnedAmenityIds;
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: controller,
     builder: (context, _) {
-      final visible = controller.visibleAmenities;
-      if (visible.isEmpty) return const SizedBox.shrink();
+      final pinned = controller.amenities
+          .where((amenity) => pinnedAmenityIds.contains(amenity.id))
+          .toList(growable: false);
+      final visible = controller.visibleAmenities
+          .where((amenity) => !pinnedAmenityIds.contains(amenity.id))
+          .toList(growable: false);
+      if (visible.isEmpty && pinned.isEmpty) return const SizedBox.shrink();
       final markerColors = {
         for (final amenity in visible)
           ValueKey(amenity.id): amenityColor(amenity.category),
       };
-      return MarkerClusterLayerWidget(
+      final clustered = MarkerClusterLayerWidget(
         // Rebuild the cluster tree when filters change, including spiderfied pins.
         key: ValueKey(visible.map((amenity) => amenity.id).join(',')),
         options: MarkerClusterLayerOptions(
@@ -66,76 +140,7 @@ class AmenityMapLayer extends StatelessWidget {
           markerChildBehavior: true,
           markers:
               visible
-                  .map(
-                    (amenity) => Marker(
-                      key: ValueKey(amenity.id),
-                      point: LatLng(amenity.latitude, amenity.longitude),
-                      width: 44,
-                      height: 44,
-                      rotate: true,
-                      child: Tooltip(
-                        message:
-                            amenity.isExample
-                                ? 'Fictief voorbeeld: ${amenity.name}'
-                                : amenity.name,
-                        child: Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            key: ValueKey('amenity-${amenity.id}'),
-                            customBorder: const CircleBorder(),
-                            onTap:
-                                () => showModalBottomSheet<void>(
-                                  context: context,
-                                  isScrollControlled: true,
-                                  useSafeArea: true,
-                                  builder:
-                                      (_) =>
-                                          AmenityDetailSheet(amenity: amenity),
-                                ),
-                            child: Semantics(
-                              button: true,
-                              label:
-                                  '${amenity.isExample ? 'Fictief voorbeeld, ' : ''}${amenity.name}, ${amenity.category.label}',
-                              child: Center(
-                                child: Container(
-                                  key: ValueKey('amenity-face-${amenity.id}'),
-                                  width: 36,
-                                  height: 36,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Color.alphaBlend(
-                                      amenityColor(
-                                        amenity.category,
-                                      ).withValues(alpha: 0.06),
-                                      Colors.white,
-                                    ),
-                                    border: Border.all(
-                                      color: Colors.white,
-                                      width: 1.5,
-                                    ),
-                                    boxShadow: const [
-                                      BoxShadow(
-                                        color: Color(0x20000000),
-                                        blurRadius: 4,
-                                        offset: Offset(0, 1),
-                                      ),
-                                    ],
-                                  ),
-                                  child: Icon(
-                                    amenity.isExample
-                                        ? Icons.science_outlined
-                                        : amenityIcon(amenity.category),
-                                    color: amenityColor(amenity.category),
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  )
+                  .map((amenity) => _amenityMarker(context, amenity))
                   .toList(),
           builder:
               (context, markers) => Semantics(
@@ -181,6 +186,20 @@ class AmenityMapLayer extends StatelessWidget {
                 ),
               ),
         ),
+      );
+      return Stack(
+        children: [
+          if (visible.isNotEmpty) clustered,
+          if (pinned.isNotEmpty)
+            MarkerLayer(
+              key: const ValueKey('trail-facility-pins'),
+              markers: pinned
+                  .map(
+                    (amenity) => _amenityMarker(context, amenity, tapSize: 48),
+                  )
+                  .toList(growable: false),
+            ),
+        ],
       );
     },
   );

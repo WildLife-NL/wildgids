@@ -332,6 +332,25 @@ Future<bool> requestWalkRecording(
   return context.mounted && recorder.recording;
 }
 
+class WalkHistoryButton extends StatelessWidget {
+  const WalkHistoryButton({super.key, this.color});
+
+  final Color? color;
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: 'Mijn wandelingen',
+    color: color,
+    constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+    icon: const Icon(Icons.history),
+    onPressed:
+        () => Navigator.push(
+          context,
+          MaterialPageRoute<void>(builder: (_) => const WalkHistoryScreen()),
+        ),
+  );
+}
+
 class WalkControls extends StatefulWidget {
   const WalkControls({super.key, required this.onStarted});
   final VoidCallback onStarted;
@@ -499,36 +518,21 @@ class _WalkControlsState extends State<WalkControls> {
                       ),
                   ],
                   if (walk == null)
-                    Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            key: const ValueKey('start-walk'),
-                            style: FilledButton.styleFrom(
-                              backgroundColor: _walkGreen,
-                              minimumSize: const Size(0, 48),
-                            ),
-                            onPressed:
-                                recorder.busy || _starting
-                                    ? null
-                                    : () => _start(recorder),
-                            icon: const Icon(Icons.play_arrow),
-                            label: const Text('Start wandeling'),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton(
-                          tooltip: 'Mijn wandelingen',
-                          icon: const Icon(Icons.history),
-                          onPressed:
-                              () => Navigator.push(
-                                context,
-                                MaterialPageRoute<void>(
-                                  builder: (_) => const WalkHistoryScreen(),
-                                ),
-                              ),
-                        ),
-                      ],
+                    FilledButton.icon(
+                      key: const ValueKey('start-walk'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _walkGreen,
+                        minimumSize: const Size.fromHeight(48),
+                      ),
+                      onPressed:
+                          recorder.busy || _starting
+                              ? null
+                              : () => _start(recorder),
+                      icon: const Icon(Icons.play_arrow),
+                      label: const Text(
+                        'Start wandeling',
+                        textAlign: TextAlign.center,
+                      ),
                     )
                   else
                     Container(

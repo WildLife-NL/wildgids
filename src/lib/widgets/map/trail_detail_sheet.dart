@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:latlong2/latlong.dart';
-import 'package:url_launcher/url_launcher.dart';
-import 'package:wildgids/models/confirmed_trail_entrance.dart';
+import 'package:wildgids/managers/map/amenity_map_controller.dart';
 import 'package:wildgids/models/park_walking_route.dart';
 import 'package:wildgids/services/park_walking_routes_controller.dart';
 import 'package:wildgids/utils/trail_geometry.dart';
 import 'package:wildgids/widgets/guide/guide_style.dart';
+import 'package:wildgids/widgets/map/trail_amenities_section.dart';
 
 class TrailDetailSheet extends StatefulWidget {
   const TrailDetailSheet({
@@ -21,7 +21,7 @@ class TrailDetailSheet extends StatefulWidget {
     this.walkRecording = false,
     this.walkBusy = false,
     this.walkError,
-    this.launchDirections,
+    this.amenitiesController,
   });
 
   final ParkWalkingRoute route;
@@ -35,7 +35,7 @@ class TrailDetailSheet extends StatefulWidget {
   final bool walkRecording;
   final bool walkBusy;
   final String? walkError;
-  final Future<bool> Function(Uri)? launchDirections;
+  final AmenityMapController? amenitiesController;
 
   @override
   State<TrailDetailSheet> createState() => _TrailDetailSheetState();
@@ -43,43 +43,10 @@ class TrailDetailSheet extends StatefulWidget {
 
 class _TrailDetailSheetState extends State<TrailDetailSheet> {
   String? _entranceId;
-  bool _opening = false;
   bool _starting = false;
-  String? _error;
   LatLng? _distanceLocation;
   ParkWalkingRoute? _distanceRoute;
   double? _cachedDistance;
-
-  Future<void> _directions(ConfirmedTrailEntrance entrance) async {
-    if (_opening) return;
-    setState(() {
-      _opening = true;
-      _error = null;
-    });
-    try {
-      final launched =
-          await (widget.launchDirections?.call(entrance.directions) ??
-              launchUrl(
-                entrance.directions,
-                mode: LaunchMode.externalApplication,
-              ));
-      if (!launched && mounted) {
-        setState(
-          () =>
-              _error = 'Google Maps kon niet worden geopend. Probeer opnieuw.',
-        );
-      }
-    } catch (_) {
-      if (mounted) {
-        setState(
-          () =>
-              _error = 'Google Maps kon niet worden geopend. Probeer opnieuw.',
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _opening = false);
-    }
-  }
 
   Future<void> _start() async {
     if (_starting || widget.onStartWalk == null) return;
@@ -216,6 +183,13 @@ class _TrailDetailSheetState extends State<TrailDetailSheet> {
                   ),
                 ),
                 const SizedBox(height: 20),
+                if (widget.amenitiesController != null) ...[
+                  TrailAmenitiesSection(
+                    route: route,
+                    controller: widget.amenitiesController!,
+                  ),
+                  const SizedBox(height: 20),
+                ],
                 if (widget.controller.entrancesLoading)
                   const Text('Ingangen laden…')
                 else if (entrance == null) ...[
@@ -265,33 +239,6 @@ class _TrailDetailSheetState extends State<TrailDetailSheet> {
                   ),
                   const SizedBox(height: 12),
                 ],
-                OutlinedButton.icon(
-                  key: const ValueKey('trail-directions'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: GuideStyle.ink,
-                    minimumSize: const Size.fromHeight(52),
-                  ),
-                  onPressed:
-                      entrance == null || _opening
-                          ? null
-                          : () => _directions(entrance),
-                  icon:
-                      _opening
-                          ? const SizedBox.square(
-                            dimension: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                          : const Icon(Icons.directions_walk),
-                  label: const Text(
-                    'Naar ingang · Google Maps',
-                    textAlign: TextAlign.center,
-                  ),
-                ),
-                if (_error != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(_error!, semanticsLabel: _error),
-                  ),
                 if (widget.onStartWalk != null) ...[
                   const SizedBox(height: 12),
                   FilledButton.icon(
