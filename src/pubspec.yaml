@@ -83,9 +83,9 @@ flutter:
   uses-material-design: true
 
   assets:
-    - assets/routes/park_walking_routes.geojson
+    - assets/routes/zuid_kennemerland_walking_routes.geojson
     - assets/routes/zuid_kennemerland_boundary.geojson
-    - assets/routes/confirmed_entrances.json
+    - assets/routes/zuid_kennemerland_confirmed_entrances.json
     - assets/data/amenities/zuid_kennemerland.json
     - assets/data/amenities/kempenbroek.json
     

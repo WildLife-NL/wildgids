@@ -18,6 +18,7 @@ import 'package:wildgids/models/api_models/vicinity.dart';
 import 'package:wildgids/utils/last_sent_tracking_location.dart';
 import 'package:wildgids/utils/tracking_vicinity_parser.dart';
 import 'package:wildgids/utils/notification_service.dart';
+import 'package:wildgids/utils/animal_location_notification.dart';
 import 'dart:async';
 
 class MapProvider extends ChangeNotifier {
@@ -479,27 +480,10 @@ class MapProvider extends ChangeNotifier {
         final newAnimalIds = currentAnimalIds.difference(_prevAnimalIds);
         final isFirstAnimalBaseline = _prevAnimalIds.isEmpty;
         if (newAnimalIds.isNotEmpty && !isFirstAnimalBaseline) {
-          final count = newAnimalIds.length;
-          final sample = _animalPins.firstWhere(
-            (a) => newAnimalIds.contains(a.id),
-            orElse:
-                () =>
-                    _animalPins.isNotEmpty
-                        ? _animalPins.first
-                        : AnimalPin(
-                          id: 'sample',
-                          lat: 0,
-                          lon: 0,
-                          seenAt: DateTime.now().toUtc(),
-                        ),
+          final message = animalLocationNotification(
+            _animalPins.where((pin) => newAnimalIds.contains(pin.id)),
           );
-          final species = sample.speciesName ?? 'Dier';
-          final title =
-              count == 1
-                  ? 'Nieuw dier in de buurt'
-                  : '$count nieuwe dieren in de buurt';
-          final body = count == 1 ? species : 'Bijv. $species en meer';
-          _maybeShowMapNotification(title: title, body: body);
+          _maybeShowMapNotification(title: message.title, body: message.body);
         }
         _prevAnimalIds = currentAnimalIds;
       } catch (e) {

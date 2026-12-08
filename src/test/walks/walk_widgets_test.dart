@@ -50,12 +50,24 @@ void main() {
                       child: child!,
                     ),
                 home: Scaffold(
-                  body: const Placeholder(),
+                  body: const Align(
+                    alignment: Alignment.topRight,
+                    child: WalkHistoryButton(),
+                  ),
                   bottomNavigationBar: WalkControls(onStarted: () {}),
                 ),
               ),
             ),
           );
+          await tester.pumpAndSettle();
+          final start = find.byKey(const ValueKey('start-walk'));
+          expect(tester.getCenter(start).dx, closeTo(size.width / 2, 0.1));
+          final history = find.byTooltip('Mijn wandelingen');
+          expect(tester.getSize(history).width, greaterThanOrEqualTo(48));
+          await tester.tap(history);
+          await tester.pumpAndSettle();
+          expect(find.byType(WalkHistoryScreen), findsOneWidget);
+          await tester.tap(find.byType(BackButton));
           await tester.pumpAndSettle();
           await tester.tap(find.byKey(const ValueKey('start-walk')));
           await tester.pumpAndSettle();

@@ -143,7 +143,7 @@ void main() {
         loader:
             () async => parseParkWalkingRoutes(
               File(
-                'assets/routes/park_walking_routes.geojson',
+                'assets/routes/zuid_kennemerland_walking_routes.geojson',
               ).readAsStringSync(),
             ),
       );

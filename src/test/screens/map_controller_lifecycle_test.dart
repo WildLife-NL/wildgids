@@ -75,7 +75,9 @@ void main() {
     final app = AppStateProvider();
     final navigator = GlobalKey<NavigatorState>();
     final routes = parseParkWalkingRoutes(
-      File('assets/routes/park_walking_routes.geojson').readAsStringSync(),
+      File(
+        'assets/routes/zuid_kennemerland_walking_routes.geojson',
+      ).readAsStringSync(),
     );
     final boundary = parseParkBoundary(
       File(
@@ -132,7 +134,9 @@ void main() {
       final parkZoom = original.camera.zoom;
 
       final route = parseParkWalkingRoutes(
-        File('assets/routes/park_walking_routes.geojson').readAsStringSync(),
+        File(
+          'assets/routes/zuid_kennemerland_walking_routes.geojson',
+        ).readAsStringSync(),
       ).firstWhere((route) => route.name == 'Koevlak groen');
       routeControl.controller.showRoute(route);
       routeControl.onShowRoutes([route]);

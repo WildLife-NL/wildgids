@@ -76,7 +76,7 @@ class ParkClipperTest(unittest.TestCase):
     def test_all_bundled_paths_intersect_the_park_without_requiring_every_point_inside(self):
         assets = Path(__file__).resolve().parents[1] / 'src/assets/routes'
         park = json.loads((assets / 'zuid_kennemerland_boundary.geojson').read_text())
-        routes = json.loads((assets / 'park_walking_routes.geojson').read_text())
+        routes = json.loads((assets / 'zuid_kennemerland_walking_routes.geojson').read_text())
         clipper = ParkClipper(park['geometry'])
         self.assertEqual(park['properties']['naam'], 'Zuid-Kennemerland')
         self.assertEqual(len(routes['features']), 38)

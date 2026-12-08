@@ -32,6 +32,7 @@ import 'package:wildgids/models/ui_models/living_lab_area.dart';
 import 'package:wildgids/managers/map/living_lab_manager.dart';
 import 'package:wildgids/utils/trail_geometry.dart';
 import 'package:wildgids/widgets/map/trail_detail_sheet.dart';
+import 'package:wildgids/widgets/map/trail_amenities_map_layer.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wildgids/widgets/map/carto_attribution.dart';
 import 'package:wildgids/managers/map/amenity_map_controller.dart';
@@ -388,6 +389,7 @@ class _KaartOverviewScreenState extends State<KaartOverviewScreen>
     _trailOverlayOpen = true;
     _walkingRoutes.showRoute(route);
     unawaited(_walkingRoutes.loadEntrances());
+    if (_amenities.amenities.isEmpty) unawaited(_amenities.load());
     try {
       await showModalBottomSheet<void>(
         context: context,
@@ -412,6 +414,7 @@ class _KaartOverviewScreenState extends State<KaartOverviewScreen>
                 return TrailDetailSheet(
                   route: route,
                   controller: _walkingRoutes,
+                  amenitiesController: _amenities,
                   scrollController: scroll,
                   userLocation:
                       valid
@@ -1526,7 +1529,10 @@ class _KaartOverviewScreenState extends State<KaartOverviewScreen>
                               controller: _walkingRoutes,
                             ),
                             ParkWalkingRoutesLayer(controller: _walkingRoutes),
-                            AmenityMapLayer(controller: _amenities),
+                            TrailAmenitiesMapLayer(
+                              amenities: _amenities,
+                              routes: _walkingRoutes,
+                            ),
                             if (context.read<WalkRecorder?>() != null)
                               const ActiveWalkMapLayer(showMarkers: false),
 
@@ -2150,6 +2156,19 @@ class _KaartOverviewScreenState extends State<KaartOverviewScreen>
                                       color: Colors.white,
                                     ),
                                   ),
+                                  if (context.read<WalkRecorder?>() !=
+                                      null) ...[
+                                    Container(
+                                      width: 30,
+                                      height: 1,
+                                      color: Colors.white.withValues(
+                                        alpha: 0.2,
+                                      ),
+                                    ),
+                                    const WalkHistoryButton(
+                                      color: Colors.white,
+                                    ),
+                                  ],
                                 ],
                               ),
                             ),

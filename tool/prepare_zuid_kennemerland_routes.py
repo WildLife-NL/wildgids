@@ -169,7 +169,7 @@ def main():
     result = prepare(routes, park)
     destination = Path(__file__).resolve().parents[1] / 'src/assets/routes'
     destination.mkdir(parents=True, exist_ok=True)
-    for filename, document in [('park_walking_routes.geojson', result), ('zuid_kennemerland_boundary.geojson', park)]:
+    for filename, document in [('zuid_kennemerland_walking_routes.geojson', result), ('zuid_kennemerland_boundary.geojson', park)]:
         # Keep the generated assets compact without rounding coordinates.
         (destination / filename).write_text(json.dumps(document, ensure_ascii=False, separators=(',', ':')) + '\n')
     print(f"Kept {len(result['features'])} of {len(routes['features'])} paths intersecting Zuid-Kennemerland, with original geometry")

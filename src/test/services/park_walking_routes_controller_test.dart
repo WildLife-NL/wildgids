@@ -61,12 +61,14 @@ void main() {
     'the production asset loader parses the supplied file in a background isolate',
     () async {
       final bytes =
-          await File('assets/routes/park_walking_routes.geojson').readAsBytes();
+          await File(
+            'assets/routes/zuid_kennemerland_walking_routes.geojson',
+          ).readAsBytes();
       final messenger =
           TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
       messenger.setMockMessageHandler('flutter/assets', (message) async {
         final key = const StringCodec().decodeMessage(message);
-        expect(key, 'assets/routes/park_walking_routes.geojson');
+        expect(key, 'assets/routes/zuid_kennemerland_walking_routes.geojson');
         return ByteData.sublistView(bytes);
       });
       addTearDown(
@@ -204,7 +206,9 @@ void main() {
     'entrances require explicit route membership even for neighbouring paths',
     () async {
       final entries = parseConfirmedTrailEntrances(
-        File('assets/routes/confirmed_entrances.json').readAsStringSync(),
+        File(
+          'assets/routes/zuid_kennemerland_confirmed_entrances.json',
+        ).readAsStringSync(),
       );
       final controller = ParkWalkingRoutesController(
         entranceLoader: () async => entries,

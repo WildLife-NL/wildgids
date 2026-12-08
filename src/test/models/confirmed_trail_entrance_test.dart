@@ -74,7 +74,9 @@ void main() {
     'the six published pins cover only the twelve explicitly named trails',
     () {
       final entrances = parseConfirmedTrailEntrances(
-        File('assets/routes/confirmed_entrances.json').readAsStringSync(),
+        File(
+          'assets/routes/zuid_kennemerland_confirmed_entrances.json',
+        ).readAsStringSync(),
       );
       expect(entrances, hasLength(6));
       expect(entrances.expand((e) => e.routeIds).toSet(), {

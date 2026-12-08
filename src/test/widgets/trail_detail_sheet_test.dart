@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
@@ -30,7 +29,6 @@ void main() {
   Widget app({
     LatLng? location = const LatLng(52.4, 4.6),
     ParkWalkingRoute? selected,
-    Future<bool> Function(Uri)? launch,
     Future<bool> Function()? start,
     VoidCallback? close,
     double scale = 1,
@@ -48,7 +46,6 @@ void main() {
         controller: controller,
         userLocation: location,
         onClose: close ?? () {},
-        launchDirections: launch,
         onStartWalk: start,
       ),
     ),
@@ -63,28 +60,18 @@ void main() {
     await tester.pumpAndSettle();
   }
 
-  testWidgets(
-    'directions use the confirmed entrance coordinate, never a trail endpoint',
-    (tester) async {
-      await controller.loadEntrances();
-      Uri? launched;
-      await tester.pumpWidget(
-        app(
-          launch: (uri) async {
-            launched = uri;
-            return true;
-          },
-        ),
-      );
-      await reveal(tester, find.byKey(const ValueKey('trail-directions')));
-      await tester.tap(find.byKey(const ValueKey('trail-directions')));
-      await tester.pumpAndSettle();
-      expect(launched?.host, 'www.google.com');
-      expect(launched?.queryParameters['destination'], '52.3948644,4.5941305');
-      expect(launched?.queryParameters.containsKey('origin'), isFalse);
-      expect(launched?.queryParameters['destination'], isNot('52.4,4.6'));
-    },
-  );
+  testWidgets('confirmed entrance information has no Google Maps button', (
+    tester,
+  ) async {
+    await controller.loadEntrances();
+    await tester.pumpWidget(app(start: () async => false));
+    expect(find.text('Ingang: Ingang koevlak'), findsOneWidget);
+    expect(find.byKey(const ValueKey('trail-directions')), findsNothing);
+    expect(find.textContaining('Google Maps'), findsNothing);
+    final start = find.byKey(const ValueKey('trail-start-walk'));
+    await reveal(tester, start);
+    expect(start.hitTestable(), findsOneWidget);
+  });
 
   testWidgets(
     'unmatched paths have distance but no directions, even beside an approved pin',
@@ -100,14 +87,7 @@ void main() {
         app(selected: unnamed, location: approved.single.point),
       );
       expect(find.text('Geen bevestigde ingang beschikbaar.'), findsOneWidget);
-      expect(
-        tester
-            .widget<OutlinedButton>(
-              find.byKey(const ValueKey('trail-directions')),
-            )
-            .onPressed,
-        isNull,
-      );
+      expect(find.byKey(const ValueKey('trail-directions')), findsNothing);
       expect(
         tester
             .widget<Text>(find.byKey(const ValueKey('trail-user-distance')))
@@ -138,36 +118,6 @@ void main() {
     expect(far, isNot(near));
     expect(near, 'Tot route: circa 0 m');
   });
-
-  testWidgets(
-    'failed directions stay retryable and repeated taps cannot launch twice',
-    (tester) async {
-      await controller.loadEntrances();
-      final pending = Completer<bool>();
-      var calls = 0;
-      await tester.pumpWidget(
-        app(
-          launch: (_) {
-            calls++;
-            return pending.future;
-          },
-        ),
-      );
-      final button = find.byKey(const ValueKey('trail-directions'));
-      await reveal(tester, button);
-      await tester.tap(button);
-      await tester.pump();
-      expect(tester.widget<OutlinedButton>(button).onPressed, isNull);
-      expect(calls, 1);
-      pending.complete(false);
-      await tester.pumpAndSettle();
-      expect(
-        find.text('Google Maps kon niet worden geopend. Probeer opnieuw.'),
-        findsOneWidget,
-      );
-      expect(tester.widget<OutlinedButton>(button).onPressed, isNotNull);
-    },
-  );
 
   testWidgets('starting closes only after the shared recorder succeeds', (
     tester,
@@ -235,58 +185,40 @@ void main() {
       entranceLoader: () async => entries,
     );
     await controller.loadEntrances();
-    Uri? launched;
-    await tester.pumpWidget(
-      app(
-        launch: (uri) async {
-          launched = uri;
-          return true;
-        },
-      ),
-    );
+    await tester.pumpWidget(app());
     await reveal(tester, find.byKey(const ValueKey('trail-entrance-choice')));
     await tester.tap(find.byKey(const ValueKey('trail-entrance-choice')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Ingang bleek').last);
     await tester.pumpAndSettle();
-    await reveal(tester, find.byKey(const ValueKey('trail-directions')));
-    await tester.tap(find.byKey(const ValueKey('trail-directions')));
-    await tester.pumpAndSettle();
-    expect(launched?.queryParameters['destination'], '52.4165882,4.615041');
+    expect(
+      tester
+          .state<FormFieldState<String>>(
+            find.byKey(const ValueKey('trail-entrance-choice')),
+          )
+          .value,
+      'bleek',
+    );
+    expect(find.byKey(const ValueKey('trail-directions')), findsNothing);
   });
 
-  testWidgets(
-    'entrance loading failure disables directions until a successful retry',
-    (tester) async {
-      controller.dispose();
-      var fail = true;
-      controller = ParkWalkingRoutesController(
-        entranceLoader: () async {
-          if (fail) throw StateError('Asset unavailable');
-          return approved;
-        },
-      );
-      await controller.loadEntrances();
-      await tester.pumpWidget(app());
-      expect(
-        tester
-            .widget<OutlinedButton>(
-              find.byKey(const ValueKey('trail-directions')),
-            )
-            .onPressed,
-        isNull,
-      );
-      fail = false;
-      await tester.tap(find.text('Ingangen opnieuw laden'));
-      await tester.pumpAndSettle();
-      expect(
-        tester
-            .widget<OutlinedButton>(
-              find.byKey(const ValueKey('trail-directions')),
-            )
-            .onPressed,
-        isNotNull,
-      );
-    },
-  );
+  testWidgets('entrance information can be retried after a loading failure', (
+    tester,
+  ) async {
+    controller.dispose();
+    var fail = true;
+    controller = ParkWalkingRoutesController(
+      entranceLoader: () async {
+        if (fail) throw StateError('Asset unavailable');
+        return approved;
+      },
+    );
+    await controller.loadEntrances();
+    await tester.pumpWidget(app());
+    expect(find.byKey(const ValueKey('trail-directions')), findsNothing);
+    fail = false;
+    await tester.tap(find.text('Ingangen opnieuw laden'));
+    await tester.pumpAndSettle();
+    expect(find.text('Ingang: Ingang koevlak'), findsOneWidget);
+  });
 }
